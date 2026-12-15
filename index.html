@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarketPulse — BTC, ETH, XAU & USTECH Live Terminal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- TradingView Lightweight Charts v4.2.1 -->
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-50 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden selection:bg-sky-500/30 transition-colors duration-200">
+
+  <!-- Top Navigation & Market Header -->
+  <header id="main-header" class="bg-white dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/80 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 transition-colors duration-200">
+    
+    <!-- Brand + 4-Instrument Quick Selector Bar -->
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-700">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+          </svg>
+        </div>
+        <span class="font-bold tracking-tight text-base hidden sm:inline">Market<span class="text-sky-500 dark:text-sky-400">Pulse</span></span>
+      </div>
+
+      <!-- Strict 4-Asset Pill Switcher -->
+      <div id="asset-pill-bar" class="flex items-center gap-1.5 bg-slate-100 dark:bg-[#0f172a] p-1 rounded-xl border border-slate-200 dark:border-slate-700/90 overflow-x-auto">
+        <button type="button" data-asset="BTC" class="asset-pill flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow-sm">
+          <span>BTC</span>
+          <span class="text-[10px] opacity-80 font-normal hidden md:inline">BTC/USDT</span>
+        </button>
+        <button type="button" data-asset="ETH" class="asset-pill flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+          <span>ETH</span>
+          <span class="text-[10px] opacity-80 font-normal hidden md:inline">ETH/USDT</span>
+        </button>
+        <button type="button" data-asset="XAU" class="asset-pill flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+          <span>XAU</span>
+          <span class="text-[10px] opacity-80 font-normal hidden md:inline">GOLD</span>
+        </button>
+        <button type="button" data-asset="USTECH" class="asset-pill flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+          <span>USTECH</span>
+          <span class="text-[10px] opacity-80 font-normal hidden md:inline">NDX 100</span>
+        </button>
+      </div>
+
+      <!-- Live Price & 24h Stats Bar -->
+      <div class="flex items-center gap-4 sm:gap-6 pl-1 sm:pl-3 border-l border-slate-200 dark:border-slate-700/80 overflow-x-auto">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="header-last-price" class="font-mono font-bold text-base sm:text-lg text-emerald-500 dark:text-emerald-400 leading-tight">--.--</span>
+            <span id="header-source-tag" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">SPOT</span>
+          </div>
+          <div id="header-price-change" class="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">--%</div>
+        </div>
+
+        <div class="hidden md:block">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">24h High</div>
+          <div id="header-24h-high" class="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">--</div>
+        </div>
+
+        <div class="hidden md:block">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">24h Low</div>
+          <div id="header-24h-low" class="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">--</div>
+        </div>
+
+        <div class="hidden xl:block">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">24h Volume</div>
+          <div id="header-24h-vol" class="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Controls: Connection Status, Refresh Speed, Theme Toggle & Mobile Watchlist Toggle -->
+    <div class="flex items-center gap-2 ml-auto">
+      <div id="connection-badge" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-semibold">
+        <span id="connection-dot" class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
+        <span id="connection-text">BINANCE LIVE (1.5s)</span>
+      </div>
+
+      <!-- Refresh Interval Selector -->
+      <div class="flex items-center gap-1 bg-slate-100 dark:bg-[#0f172a] p-1 rounded-lg border border-slate-200 dark:border-slate-700" title="Live Poll Refresh Interval">
+        <button type="button" data-speed="3000" class="sim-speed-btn px-2 py-0.5 rounded text-[11px] font-mono text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">3s</button>
+        <button type="button" data-speed="1500" class="sim-speed-btn px-2 py-0.5 rounded text-[11px] font-mono bg-sky-500 text-white font-semibold transition-colors">1.5s</button>
+        <button type="button" data-speed="750" class="sim-speed-btn px-2 py-0.5 rounded text-[11px] font-mono text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">0.75s</button>
+      </div>
+
+      <!-- Dark / Light Theme Toggle Button -->
+      <button id="theme-toggle-btn" type="button" class="p-2 rounded-lg bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-white transition-colors" title="Toggle Dark / Light Theme">
+        <!-- Sun icon shown in Dark Mode -->
+        <svg id="theme-icon-sun" class="w-4 h-4 block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <!-- Moon icon shown in Light Mode -->
+        <svg id="theme-icon-moon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+
+      <button id="toggle-watchlist-btn" type="button" class="lg:hidden p-2 rounded-lg bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white" title="Toggle Watchlist">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Chart Area + 4-Asset Watchlist Sidebar -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+    
+    <!-- Left/Center Chart Column -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-50 dark:bg-[#0f172a] transition-colors duration-200">
+      
+      <!-- Chart Sub-Toolbar: Timeframes & Technical Indicators -->
+      <div class="bg-white/80 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 transition-colors duration-200">
+        
+        <!-- Timeframe Selector Buttons -->
+        <div class="flex items-center gap-1 bg-slate-100 dark:bg-[#1e293b]/70 p-1 rounded-lg border border-slate-200 dark:border-slate-800" id="timeframe-group">
+          <button data-interval="1m" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-all bg-sky-500 text-white shadow-sm">1m</button>
+          <button data-interval="5m" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">5m</button>
+          <button data-interval="15m" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">15m</button>
+          <button data-interval="1h" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">1h</button>
+          <button data-interval="4h" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">4h</button>
+          <button data-interval="1d" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">1d</button>
+        </div>
+
+        <!-- Indicator Overlay Toggles -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-semibold hidden sm:inline">Indicators:</span>
+          
+          <button id="toggle-ema-9" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-cyan-500/15 border border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/25 transition-all">
+            <span class="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400"></span>
+            <span>EMA 9</span>
+            <span id="legend-ema-9" class="font-mono text-[11px] text-cyan-800/80 dark:text-cyan-200/80 ml-0.5">--</span>
+          </button>
+
+          <button id="toggle-ema-15" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-all">
+            <span class="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400"></span>
+            <span>EMA 15</span>
+            <span id="legend-ema-15" class="font-mono text-[11px] text-amber-800/80 dark:text-amber-200/80 ml-0.5">--</span>
+          </button>
+
+          <!-- SandyAlgo (SMC Engine) Toggle & Settings Trigger -->
+          <div class="relative flex items-center" id="sandy-algo-group">
+            <button id="toggle-sandy-algo" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-l-md text-xs font-semibold bg-indigo-500/20 border border-indigo-500/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/30 transition-all">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 dark:bg-indigo-400 animate-pulse"></span>
+              <span>SandyAlgo</span>
+              <span id="sandy-bias-badge" class="font-mono text-[10px] px-1 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">BULL</span>
+            </button>
+            <button id="sandy-settings-btn" type="button" class="px-1.5 py-1 rounded-r-md text-xs bg-indigo-500/20 border-y border-r border-indigo-500/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/35 transition-all" title="Configure SandyAlgo SMC Layers">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+            </button>
+
+            <!-- SandyAlgo SMC Layer Settings Popover -->
+            <div id="sandy-settings-popover" class="hidden absolute right-0 top-full mt-2 w-72 bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-3.5 z-50 text-xs">
+              <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200 dark:border-slate-700">
+                <span class="font-bold text-indigo-600 dark:text-indigo-300 tracking-wide">SandyAlgo SMC Settings</span>
+                <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400">Pine v5 Port</span>
+              </div>
+              <div class="space-y-2 text-slate-700 dark:text-slate-200">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Swing Structure (BOS/CHoCH)</span>
+                  <input type="checkbox" id="smc-opt-swing" checked class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Internal Structure (BOS/CHoCH)</span>
+                  <input type="checkbox" id="smc-opt-internal" checked class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Internal Order Blocks (OB)</span>
+                  <input type="checkbox" id="smc-opt-iob" checked class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Swing Order Blocks (OB)</span>
+                  <input type="checkbox" id="smc-opt-sob" class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Equal Highs / Lows (EQH/EQL)</span>
+                  <input type="checkbox" id="smc-opt-eqhl" checked class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Fair Value Gaps (FVG)</span>
+                  <input type="checkbox" id="smc-opt-fvg" checked class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Strong / Weak High &amp; Low</span>
+                  <input type="checkbox" id="smc-opt-hl" checked class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span>Premium / Discount Zones</span>
+                  <input type="checkbox" id="smc-opt-zones" class="accent-indigo-500 rounded cursor-pointer">
+                </label>
+
+                <!-- Color Intensity Sliders for Order Blocks & Fair Value Gaps -->
+                <div class="pt-2.5 mt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">Order Block Intensity</span>
+                      <div class="flex items-center gap-1">
+                        <button type="button" id="ob-intensity-dec" class="w-5 h-5 flex items-center justify-center rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold leading-none" title="Decrease OB Color Intensity">-</button>
+                        <span id="ob-intensity-val" class="font-mono text-[10px] w-8 text-center text-indigo-600 dark:text-indigo-300 font-semibold">100%</span>
+                        <button type="button" id="ob-intensity-inc" class="w-5 h-5 flex items-center justify-center rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold leading-none" title="Increase OB Color Intensity">+</button>
+                      </div>
+                    </div>
+                    <input type="range" id="smc-opt-ob-intensity" min="15" max="250" step="5" value="100" class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[11px] font-medium text-slate-600 dark:text-slate-300">FVG Color Intensity</span>
+                      <div class="flex items-center gap-1">
+                        <button type="button" id="fvg-intensity-dec" class="w-5 h-5 flex items-center justify-center rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold leading-none" title="Decrease FVG Color Intensity">-</button>
+                        <span id="fvg-intensity-val" class="font-mono text-[10px] w-8 text-center text-emerald-600 dark:text-emerald-300 font-semibold">100%</span>
+                        <button type="button" id="fvg-intensity-inc" class="w-5 h-5 flex items-center justify-center rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold leading-none" title="Increase FVG Color Intensity">+</button>
+                      </div>
+                    </div>
+                    <input type="range" id="smc-opt-fvg-intensity" min="15" max="250" step="5" value="100" class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dedicated Toggle Button: FVG Just Above Order Block Entry Signal -->
+          <button id="toggle-fvg-ob-entry" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 border border-emerald-500/45 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition-all" title="Highlight Entry Point when Fair Value Gap is directly above Order Block">
+            <svg class="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+            <span>FVG+OB Entry</span>
+            <span id="fvg-ob-count-badge" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/25 text-emerald-800 dark:text-emerald-200">0</span>
+          </button>
+
+          <!-- Chart Zoom / Focus Mode Toggle (Hides Header & Sidebar) -->
+          <button id="toggle-chart-zoom" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-sky-500/50 hover:text-sky-600 dark:hover:text-sky-300 transition-all" title="Zoom Chart (Show Only Chart & Indicators)">
+            <svg id="zoom-icon-expand" class="w-3.5 h-3.5 block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <svg id="zoom-icon-compress" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+            </svg>
+            <span id="zoom-btn-label">Zoom Chart</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Full-Height Chart Container -->
+      <div class="relative flex-1 w-full min-h-0">
+        <!-- Floating OHLCV Crosshair Readout -->
+        <div id="crosshair-legend" class="pointer-events-none absolute top-3 left-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 bg-white/90 dark:bg-[#0f172a]/85 backdrop-blur-sm px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800/80 text-[11px] font-mono shadow-sm">
+          <span id="ohlc-title" class="font-bold text-sky-600 dark:text-sky-400">BTC/USDT</span>
+          <span class="text-slate-500 dark:text-slate-400">O <span id="ohlc-o" class="text-slate-900 dark:text-slate-100">--</span></span>
+          <span class="text-slate-500 dark:text-slate-400">H <span id="ohlc-h" class="text-slate-900 dark:text-slate-100">--</span></span>
+          <span class="text-slate-500 dark:text-slate-400">L <span id="ohlc-l" class="text-slate-900 dark:text-slate-100">--</span></span>
+          <span class="text-slate-500 dark:text-slate-400">C <span id="ohlc-c" class="text-slate-900 dark:text-slate-100">--</span></span>
+          <span class="text-slate-500 dark:text-slate-400">Vol <span id="ohlc-v" class="text-sky-600 dark:text-sky-400">--</span></span>
+        </div>
+
+        <!-- Lightweight Charts Mount Point -->
+        <div id="chart-container" class="w-full h-full"></div>
+
+        <!-- SandyAlgo SMC & FVG+OB Entry Transparent Canvas Overlay -->
+        <canvas id="sandy-algo-overlay" class="pointer-events-none absolute inset-0 w-full h-full z-10"></canvas>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: 4-Instrument Live Watchlist -->
+    <aside id="watchlist-sidebar" class="fixed lg:static inset-y-0 right-0 top-[57px] lg:top-0 w-76 sm:w-80 bg-white dark:bg-[#1e293b] border-l border-slate-200 dark:border-slate-700/80 flex flex-col shrink-0 z-30 transform translate-x-full lg:translate-x-0 transition-all duration-200 ease-out">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-500 dark:text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">Core Markets (4)</h2>
+        </div>
+        <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">REAL-TIME</span>
+      </div>
+
+      <!-- Column Headers -->
+      <div class="px-4 py-2 bg-slate-100/80 dark:bg-[#0f172a]/50 border-b border-slate-200 dark:border-slate-800 grid grid-cols-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <span>Instrument</span>
+        <span class="text-right">Last Price</span>
+        <span class="text-right">24h Chg</span>
+      </div>
+
+      <!-- Watchlist Items (Strictly BTC, ETH, XAU, USTECH) -->
+      <div id="watchlist-items" class="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800/70">
+        <!-- Populated via JS -->
+      </div>
+
+      <!-- Market Feed Info Card -->
+      <div class="p-3.5 m-3 rounded-xl bg-slate-100 dark:bg-[#0f172a]/70 border border-slate-200 dark:border-slate-700/70 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-800 dark:text-slate-300 font-semibold">Primary Feed</span>
+          <span id="feed-mode-label" class="font-mono text-emerald-600 dark:text-emerald-400">Binance Public REST</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-800 dark:text-slate-300 font-semibold">BTC / ETH / XAU</span>
+          <span class="font-mono text-sky-600 dark:text-sky-400">BTCUSDT · ETHUSDT · PAXG</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-800 dark:text-slate-300 font-semibold">USTECH</span>
+          <span class="font-mono text-amber-600 dark:text-amber-300">Nasdaq-100 Index</span>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="px-4 py-2.5 border-t border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0f172a]/40 text-[11px] text-slate-500 flex items-center justify-between">
+        <span>Binance API + Fallback Engine</span>
+        <span class="font-mono">v4.2.1</span>
+      </div>
+    </aside>
+
+  </div>
+
+  
+  <script src="script.js" defer></script>
+</body>
+</html>
